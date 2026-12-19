@@ -5,7 +5,7 @@
  * ============================================================ */
 'use strict';
 
-const APP_VERSION = '1.2.3';
+const APP_VERSION = '1.2.4';
 const INIT_CASH = 100000;
 const CONTEXT_BARS = 34;       // 开局展示的历史K线根数（手机屏窄，根数少一点，K线才够粗）
 const TRADE_DAYS = 20;
@@ -110,7 +110,7 @@ function weekKey(dateStr) {
 
 /* ---------------- JSONP 取数 ---------------- */
 let jsonpSeq = 0;
-function jsonp(url, timeout = 9000) {
+function jsonp(url, timeout = 6000) {
   return new Promise((resolve, reject) => {
     const name = '__ktCb' + (++jsonpSeq);
     const s = document.createElement('script');
@@ -177,7 +177,10 @@ async function fetchKline(code, start, end) {
 async function pickStock() {
   const pool = window.STOCK_POOL || [];
   let lastErr = '股票池为空';
+  // 总预算：接口被限流时不要一直转圈，超时就报错让用户重试
+  const deadline = Date.now() + 20000;
   for (let i = 0; i < 14; i++) {
+    if (Date.now() > deadline) { lastErr = '行情接口响应慢，请稍后重试'; break; }
     try {
       const pick = pool[Math.floor(Math.random() * pool.length)];
       const end = randEndDate();
