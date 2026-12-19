@@ -1,1 +1,1 @@
-window.__KT_REMOTE_VER = {"versionName":"1.0.3","versionCode":3,"apkUrl":"https://cdn.jsdelivr.net/gh/qcscofield/trade-train-releases@main/ketrain.apk","force":false,"notes":"K线训练 安卓版 1.0.3"};
+window.__KT_REMOTE_VER = {"versionCode":4,"versionName":"1.0.4","apkUrl":"https://cdn.jsdelivr.net/gh/qcscofield/trade-train-releases@main/ketrain.apk","notes":"新增 3 天免费试用：到期后需输入授权码继续使用（离线校验，授权码与交易看板同一套，绑定本机指纹）。试用于首次启动起算，激活页可复制本机指纹。","force":false};

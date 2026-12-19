@@ -746,18 +746,95 @@ function setLoading(on, text, showRetry) {
   $('retryBtn').hidden = !showRetry;
 }
 
+/* ---------------- 授权（3 天试用 + 离线授权码） ---------------- */
+function nativeShell() {
+  return typeof window.ktApp !== 'undefined' && window.ktApp && window.ktApp.native === true;
+}
+
+/** 授权/试用后缀，拼在版本行末尾 */
+function licenseBadge() {
+  if (nativeShell() || !window.KTLicense) return '';
+  const s = KTLicense.status();
+  if (s.mode === 'license') return `　已授权至 ${KTLicense.fmtDay(s.expiry)}`;
+  if (s.mode === 'trial') return `　试用剩 ${s.left} 天`;
+  return '';
+}
+
+function showGate() {
+  const s = KTLicense.status();
+  $('gateFp').textContent = s.fingerprint;
+  $('gateSub').textContent = s.mode === 'locked'
+    ? `${KTLicense.TRIAL_DAYS} 天试用已结束，请输入授权码继续使用`
+    : '请输入授权码继续使用';
+  $('gateVer').textContent = `网页版 v${APP_VERSION}`;
+  $('gate').hidden = false;
+  setTimeout(() => { try { $('gateInput').focus(); } catch (e) { } }, 260);
+}
+
+function copyFp() {
+  const text = $('gateFp').textContent.trim();
+  const done = () => { const b = $('gateCopy'); b.textContent = '已复制'; setTimeout(() => { b.textContent = '复制'; }, 1400); };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done));
+  } else {
+    fallbackCopy(text, done);
+  }
+}
+
+function fallbackCopy(text, done) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.cssText = 'position:fixed;top:-200px;opacity:0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); done(); } catch (e) { toast('复制失败，请长按手动复制', 'err'); }
+  document.body.removeChild(ta);
+}
+
+function submitLicense() {
+  const raw = $('gateInput').value.trim();
+  const err = $('gateErr');
+  if (!raw) { err.textContent = '请先粘贴或输入授权码'; return; }
+  if (!window.KTLicense) { err.textContent = '授权模块未加载，请刷新重试'; return; }
+  const r = KTLicense.activate(raw);
+  if (r.ok) {
+    err.textContent = '';
+    $('gateInput').value = '';
+    $('gate').hidden = true;
+    renderVerLine();
+    newSession();
+    setTimeout(() => checkUpdate(false), 6000);
+    setTimeout(() => toast(`激活成功，有效期至 ${KTLicense.fmtDay(r.expiry)}`, 'ok'), 1500);
+    return;
+  }
+  err.textContent = r.status === 'expired' ? '该授权码已过期'
+    : r.status === 'device' ? `该授权码绑定的是 ${r.bound}，与本机不符`
+      : '授权码不正确，请核对后重试';
+}
+
+/**
+ * 启动前的授权闸门：原生壳自己管授权，网页端只在试用到期且未授权时拦截。
+ * @returns {boolean} true = 可以开始训练
+ */
+function licenseGate() {
+  if (nativeShell() || !window.KTLicense) return true;
+  if (KTLicense.status().mode === 'locked') { showGate(); return false; }
+  return true;
+}
+
 /* ---------------- 版本与更新 ---------------- */
 function nativeApp() {
   return (window.ktApp && typeof window.ktApp.versionName === 'string') ? window.ktApp : null;
 }
 function renderVerLine() {
   const n = nativeApp();
+  const badge = licenseBadge();
   if (n) {
     let v = n.versionName, c = '';
     try { c = ' · build ' + n.versionCode; } catch (e) { }
     $('verLine').textContent = `安卓版 v${v}${c}　数据来源：腾讯行情`;
   } else {
-    $('verLine').textContent = `网页版 v${APP_VERSION}　数据来源：腾讯行情`;
+    $('verLine').textContent = `网页版 v${APP_VERSION}${badge}　数据来源：腾讯行情`;
   }
 }
 async function checkUpdate(manual) {
@@ -869,6 +946,10 @@ function bindEvents() {
     });
   });
 
+  $('gateBtn').addEventListener('click', submitLicense);
+  $('gateCopy').addEventListener('click', copyFp);
+  $('gateInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') submitLicense(); });
+
   window.addEventListener('resize', () => { if (chart) chart.resize(); });
   window.addEventListener('orientationchange', () => setTimeout(() => chart && chart.resize(), 260));
   if (window.ResizeObserver) new ResizeObserver(() => chart && chart.resize()).observe($('chart'));
@@ -880,8 +961,10 @@ document.addEventListener('DOMContentLoaded', () => {
   bindEvents();
   renderVerLine();
   registerSW();
-  newSession();
-  setTimeout(() => checkUpdate(false), 6000);
+  if (licenseGate()) {
+    newSession();
+    setTimeout(() => checkUpdate(false), 6000);
+  }
 });
 
 /* 自动化自检接口 */
@@ -903,5 +986,11 @@ window.KT = {
     state.period = p;
     document.querySelectorAll('#periodSeg button').forEach(b => b.classList.toggle('on', b.dataset.p === p));
     renderAll();
+  },
+  license: {
+    status: () => (window.KTLicense ? KTLicense.status() : null),
+    activate: (code) => (window.KTLicense ? KTLicense.activate(code) : null),
+    fingerprint: () => (window.KTLicense ? KTLicense.fingerprint() : ''),
+    gateOpen: () => !$('gate').hidden
   }
 };

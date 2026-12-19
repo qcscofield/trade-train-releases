@@ -18,6 +18,26 @@
 </head>
 <body>
 
+<!-- 激活层：试用结束或未授权时覆盖全屏 -->
+<section class="gate" id="gate" hidden>
+  <div class="gate-card">
+    <img class="gate-icon" src="icons/icon-192.png" alt="K线训练">
+    <h1>K线训练</h1>
+    <p class="gate-sub" id="gateSub">请输入授权码继续使用</p>
+    <div class="gate-fp">
+      <span>本机指纹</span>
+      <b id="gateFp">FP-00000000</b>
+      <button type="button" class="gate-copy" id="gateCopy">复制</button>
+    </div>
+    <input id="gateInput" class="gate-input" type="text" autocomplete="off" autocapitalize="characters"
+           spellcheck="false" placeholder="TB-XXXX-XXXX-XXXX-XXXX-…">
+    <div class="gate-err" id="gateErr"></div>
+    <button type="button" class="gate-btn" id="gateBtn">激 活</button>
+    <p class="gate-tip">授权码由作者提供。绑定本机指纹的码只能在本设备使用；换机、清除网站数据后指纹会变，需要新的码。</p>
+    <div class="gate-ver" id="gateVer"></div>
+  </div>
+</section>
+
 <header class="top">
   <div class="row ident-row">
     <div class="ident">
@@ -176,6 +196,7 @@
 
 <script src="lib/echarts.min.js"></script>
 <script src="lib/stocks.js"></script>
+<script src="license.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
