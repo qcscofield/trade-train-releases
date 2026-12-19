@@ -1,6 +1,6 @@
 {
-  "versionCode": 5,
-  "versionName": "1.0.5",
+  "versionCode": 6,
+  "versionName": "1.0.6",
   "notes": "新增「均线」「量MA」显隐按钮（默认都不显示，记住上次选择）；手机版缩短展示周期让 K 线更宽；换股不再弹提示；修复资金比例滑杆轨道比行程长；去掉界面上的数据来源信息。",
   "force": false,
   "apkUrl": "https://cdn.jsdelivr.net/gh/qcscofield/trade-train-releases@main/ketrain.apk"
