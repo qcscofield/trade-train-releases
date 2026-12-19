@@ -4,7 +4,7 @@
  *  - 静态资源（css/js/图标）：缓存优先 + 后台静默更新
  *  - 行情接口（行情 / CDN 版本号）：永不缓存，直接走网络
  */
-const VERSION = 'kt-1.2.0';
+const VERSION = 'kt-1.2.1';
 const CORE = [
   './',
   './index.html',

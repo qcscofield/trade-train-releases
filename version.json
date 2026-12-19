@@ -1,7 +1,7 @@
 {
-  "versionCode": 6,
-  "versionName": "1.0.6",
-  "notes": "新增「均线」「量MA」显隐按钮（默认都不显示，记住上次选择）；手机版缩短展示周期让 K 线更宽；换股不再弹提示；修复资金比例滑杆轨道比行程长；去掉界面上的数据来源信息。",
+  "versionCode": 7,
+  "versionName": "1.0.7",
+  "notes": "手机版 K 线再放大：一屏只画 34 根，K 线更宽更清楚。\n\n涨停变成黄色、跌停变成蓝色，一眼能看出封板。\n\n成本线改成半透明贴左侧，不再压住 K 线，也不再从左往右滑动。\n\n买卖、下一日不会改变图表缩放；退出重开沿用上次缩放比例。\n\n「换股」按钮直接放在底部，不用再点右上角三个点。\n\n修复 K 线较小时实体出现缺损的问题。",
   "force": false,
   "apkUrl": "https://cdn.jsdelivr.net/gh/qcscofield/trade-train-releases@main/ketrain.apk"
 }

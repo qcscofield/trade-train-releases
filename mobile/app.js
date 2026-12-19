@@ -5,9 +5,9 @@
  * ============================================================ */
 'use strict';
 
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.2.1';
 const INIT_CASH = 100000;
-const CONTEXT_BARS = 60;       // 开局展示的历史K线根数（手机屏窄，少画一些，K 线才够宽）
+const CONTEXT_BARS = 34;       // 开局展示的历史K线根数（手机屏窄，根数少一点，K线才够粗）
 const TRADE_DAYS = 20;
 const LOT = 100;
 const PRICE_DIGITS = 3;
@@ -30,6 +30,42 @@ function syncChartTools() {
   const a = $('maBtn'), b = $('vmaBtn');
   if (a) { a.classList.toggle('on', showMA); a.setAttribute('aria-pressed', String(showMA)); }
   if (b) { b.classList.toggle('on', showVMA); b.setAttribute('aria-pressed', String(showVMA)); }
+}
+
+/* ---------------- 缩放记忆：记住"一屏显示多少根K线" ----------------
+ * 用户缩放后写入 localStorage，买卖、下一日、重开、重启都沿用同一个可见根数，
+ * 图表不会因为数据刷新被自动放大或缩小。 */
+const LS_ZOOM = 'kt_zoom_bars';
+function readNum(k) { try { const v = +localStorage.getItem(k); return isFinite(v) && v > 0 ? v : 0; } catch (e) { return 0; } }
+function writeNum(k, v) { try { localStorage.setItem(k, String(v)); } catch (e) { } }
+let zoomBars = readNum(LS_ZOOM);   // 0 表示"显示全部"
+
+/** 由可见根数换算 dataZoom 的 start/end（窗口贴右，新K线从右边进） */
+function zoomRange(total) {
+  if (!zoomBars || zoomBars >= total) return { start: 0, end: 100 };
+  const pct = zoomBars / total * 100;
+  return { start: +(100 - pct).toFixed(3), end: 100 };
+}
+
+/** 涨跌停幅度：ST 5%，科创/创业 20%，北交所 30%，其余 10% */
+function limitPct() {
+  const name = (state && state.name) || '';
+  const code = (state && state.code) || '';
+  if (/ST/i.test(name)) return 0.05;
+  if (/^(sh688|sz30)/.test(code)) return 0.20;
+  if (/^(bj|sz8|sz4|sh8)/.test(code)) return 0.30;
+  return 0.10;
+}
+
+/** 1 = 涨停，-1 = 跌停，0 = 正常（按收盘相对前收的涨跌幅判断，容忍四舍五入误差） */
+function limitState(rows, i, lim) {
+  if (!lim || i <= 0) return 0;
+  const prev = rows[i - 1].c;
+  if (!prev) return 0;
+  const p = rows[i].c / prev - 1;
+  if (p >= lim - 0.0025) return 1;
+  if (p <= -lim + 0.0025) return -1;
+  return 0;
 }
 
 /* ---------------- 工具 ---------------- */
@@ -258,7 +294,18 @@ function renderChart() {
   const daily = visibleBars();
   const { rows, dateIndex } = aggregate(daily, state.period);
   const cats = rows.map(r => r.date);
-  const candle = rows.map(r => [r.o, r.c, r.l, r.h]);
+
+  // 涨跌停自动变色：涨停黄、跌停蓝（只对日K判断，周/月是聚合数据没有涨跌停概念）
+  const lim = state.period === 'day' ? limitPct() : 0;
+  const LIMIT_UP = { color: '#f2c14e', color0: '#f2c14e', borderColor: '#f2c14e', borderColor0: '#f2c14e' };
+  const LIMIT_DOWN = { color: '#3b82f6', color0: '#3b82f6', borderColor: '#3b82f6', borderColor0: '#3b82f6' };
+  const candle = rows.map((r, i) => {
+    const st = limitState(rows, i, lim);
+    const val = [r.o, r.c, r.l, r.h];
+    if (st === 1) return { value: val, itemStyle: LIMIT_UP };
+    if (st === -1) return { value: val, itemStyle: LIMIT_DOWN };
+    return val;
+  });
   const vol = rows.map(r => ({
     value: r.v,
     itemStyle: { color: r.c >= r.o ? 'rgba(242,54,69,.5)' : 'rgba(46,189,133,.5)' }
@@ -286,12 +333,14 @@ function renderChart() {
   const avg = avgCost();
   const markLine = state.shares > 0 ? {
     symbol: 'none', silent: true,
+    // 关掉 markLine 的过渡动画：买卖/下一日后成本标签不会再从左往右滑一段
+    animation: false, animationDuration: 0,
     data: [{
       yAxis: +avg.toFixed(3),
-      lineStyle: { color: '#e8b339', type: 'dashed', width: 1, opacity: .85 },
+      lineStyle: { color: 'rgba(232,179,57,.32)', type: 'dashed', width: 1 },
       label: {
-        formatter: '成本 ' + avg.toFixed(3), color: '#e8b339',
-        fontSize: 9, position: 'insideEndTop'
+        formatter: '成本 ' + avg.toFixed(3), color: 'rgba(232,179,57,.72)',
+        fontSize: 9, position: 'insideStartTop', distance: [2, 2]
       }
     }]
   } : undefined;
@@ -330,8 +379,8 @@ function renderChart() {
     },
     axisPointer: { link: [{ xAxisIndex: 'all' }] },
     grid: [
-      { left: 26, right: 46, top: 10, height: '60%' },
-      { left: 26, right: 46, top: '74%', height: '14%' }
+      { left: 12, right: 34, top: 28, height: '56%' },
+      { left: 12, right: 34, top: '72%', height: '12%' }
     ],
     xAxis: [
       {
@@ -343,25 +392,28 @@ function renderChart() {
         type: 'category', gridIndex: 1, data: cats, scale: true, boundaryGap: false,
         axisLine: { lineStyle: { color: 'rgba(255,255,255,.12)' } },
         axisTick: { show: false },
-        axisLabel: { ...axisLabel, hideOverlap: true, formatter: (v) => String(v).slice(5) },
+        axisLabel: { ...axisLabel, hideOverlap: true, showMinLabel: false, formatter: (v) => String(v).slice(5) },
         splitLine: { show: false }
       }
     ],
     yAxis: [
       { scale: true, position: 'right', axisLabel, splitLine, axisLine: { show: false }, axisTick: { show: false }, splitNumber: 4 },
       {
-        scale: true, gridIndex: 1, position: 'right', splitNumber: 2,
-        axisLabel: { ...axisLabel, formatter: fmtVolAxis, margin: 4 },
+        scale: true, gridIndex: 1, position: 'right', splitNumber: 1,
+        axisLabel: { ...axisLabel, formatter: fmtVolAxis, margin: 3, fontSize: 8 },
         splitLine: { show: false }, axisLine: { show: false }, axisTick: { show: false }
       }
     ],
-    dataZoom: [{ type: 'inside', xAxisIndex: [0, 1], start: 0, end: 100 }],
+    dataZoom: [{ type: 'inside', xAxisIndex: [0, 1], ...zoomRange(rows.length) }],
     series: [
       {
         name: 'K线', type: 'candlestick', data: candle,
+        barWidth: '72%', barMaxWidth: 18,
         itemStyle: {
           color: '#f23645', color0: '#2ebd85',
-          borderColor: '#f23645', borderColor0: '#2ebd85'
+          borderColor: '#f23645', borderColor0: '#2ebd85',
+          // 细K线不要描边，否则实体会被边框吃掉出现缺口
+          borderWidth: 0
         },
         markLine
       },
@@ -999,6 +1051,20 @@ function bindEvents() {
 /* ---------------- 启动 ---------------- */
 document.addEventListener('DOMContentLoaded', () => {
   chart = echarts.init($('chart'), null, { renderer: 'canvas' });
+  // 用户手动缩放后记住"一屏多少根"，下次打开、买卖、下一日都沿用
+  chart.on('dataZoom', () => {
+    const opt = chart.getOption() || {};
+    const dz = (opt.dataZoom || [])[0];
+    const cats = (opt.xAxis && opt.xAxis[0] && opt.xAxis[0].data) || [];
+    const total = cats.length;
+    if (!dz || !total) return;
+    const vis = Math.round((dz.end - dz.start) / 100 * total);
+    if (vis >= total) {
+      if (zoomBars !== 0) { zoomBars = 0; writeNum(LS_ZOOM, 0); }
+      return;
+    }
+    if (Math.abs(vis - zoomBars) >= 1) { zoomBars = vis; writeNum(LS_ZOOM, vis); }
+  });
   bindEvents();
   renderVerLine();
   registerSW();

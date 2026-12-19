@@ -7,6 +7,6 @@
 - 安卓安装包：ketrain.apk
 - 更新清单：version.json / version.js（APK 与网页端都读这里）
 
-当前版本：v1.0.6（versionCode 6）· 2026-12-19
+当前版本：v1.0.7（versionCode 7）· 2026-12-19
 
 主仓库（源码）：https://github.com/qcscofield/trade-train
