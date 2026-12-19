@@ -5,7 +5,7 @@
  * ============================================================ */
 'use strict';
 
-const APP_VERSION = '1.2.1';
+const APP_VERSION = '1.2.2';
 const INIT_CASH = 100000;
 const CONTEXT_BARS = 34;       // 开局展示的历史K线根数（手机屏窄，根数少一点，K线才够粗）
 const TRADE_DAYS = 20;
@@ -297,8 +297,9 @@ function renderChart() {
 
   // 涨跌停自动变色：涨停黄、跌停蓝（只对日K判断，周/月是聚合数据没有涨跌停概念）
   const lim = state.period === 'day' ? limitPct() : 0;
-  const LIMIT_UP = { color: '#f2c14e', color0: '#f2c14e', borderColor: '#f2c14e', borderColor0: '#f2c14e' };
-  const LIMIT_DOWN = { color: '#3b82f6', color0: '#3b82f6', borderColor: '#3b82f6', borderColor0: '#3b82f6' };
+  // 空心K：填充透明、只留描边，涨跌停改描边颜色
+  const LIMIT_UP = { color: 'transparent', color0: 'transparent', borderColor: '#f2c14e', borderColor0: '#f2c14e' };
+  const LIMIT_DOWN = { color: 'transparent', color0: 'transparent', borderColor: '#3b82f6', borderColor0: '#3b82f6' };
   const candle = rows.map((r, i) => {
     const st = limitState(rows, i, lim);
     const val = [r.o, r.c, r.l, r.h];
@@ -379,8 +380,8 @@ function renderChart() {
     },
     axisPointer: { link: [{ xAxisIndex: 'all' }] },
     grid: [
-      { left: 12, right: 34, top: 28, height: '56%' },
-      { left: 12, right: 34, top: '72%', height: '12%' }
+      { left: 18, right: 32, top: 24, height: '57%' },
+      { left: 18, right: 32, top: '70%', height: '11%' }
     ],
     xAxis: [
       {
@@ -397,10 +398,16 @@ function renderChart() {
       }
     ],
     yAxis: [
-      { scale: true, position: 'right', axisLabel, splitLine, axisLine: { show: false }, axisTick: { show: false }, splitNumber: 4 },
+      // 价格轴按可见区间的极值再收 6% 留白，K 线才能像同花顺那样撑满高度
       {
-        scale: true, gridIndex: 1, position: 'right', splitNumber: 1,
-        axisLabel: { ...axisLabel, formatter: fmtVolAxis, margin: 3, fontSize: 8 },
+        scale: true, position: 'right', splitLine, axisLine: { show: false }, axisTick: { show: false }, splitNumber: 4,
+        axisLabel: { ...axisLabel, showMinLabel: false, showMaxLabel: false },
+        min: (v) => +(v.min - (v.max - v.min) * 0.06).toFixed(3),
+        max: (v) => +(v.max + (v.max - v.min) * 0.06).toFixed(3)
+      },
+      {
+        scale: true, gridIndex: 1, position: 'right', splitNumber: 1, min: 0,
+        axisLabel: { ...axisLabel, formatter: fmtVolAxis, margin: 3, fontSize: 8, showMinLabel: false },
         splitLine: { show: false }, axisLine: { show: false }, axisTick: { show: false }
       }
     ],
@@ -408,12 +415,13 @@ function renderChart() {
     series: [
       {
         name: 'K线', type: 'candlestick', data: candle,
-        barWidth: '72%', barMaxWidth: 18,
+        barWidth: '78%', barMaxWidth: 20,
         itemStyle: {
-          color: '#f23645', color0: '#2ebd85',
+          // 空心K（同花顺风格）：实体填充透明，红涨绿跌都只描边
+          color: 'transparent', color0: 'transparent',
           borderColor: '#f23645', borderColor0: '#2ebd85',
-          // 细K线不要描边，否则实体会被边框吃掉出现缺口
-          borderWidth: 0
+          // borderWidth 同时决定上下影线的粗细，不能设 0，否则影线整条消失
+          borderWidth: 1.2
         },
         markLine
       },
@@ -1064,6 +1072,11 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     if (Math.abs(vis - zoomBars) >= 1) { zoomBars = vis; writeNum(LS_ZOOM, vis); }
+  });
+  // 双击图表 = 还原默认缩放（缩到最小后想回到一屏全部，不用一点点捏）
+  chart.getZr().on('dblclick', () => {
+    zoomBars = 0; writeNum(LS_ZOOM, 0);
+    renderChart();
   });
   bindEvents();
   renderVerLine();

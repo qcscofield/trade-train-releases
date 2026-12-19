@@ -76,8 +76,8 @@ input{font-family:inherit}
 .date{margin-left:auto;font-size:11px;color:var(--faint)}
 
 /* ---------- K线 ---------- */
-.chart-wrap{position:relative;flex:1 1 auto;min-height:170px;padding:2px 0 0}
-#chart{width:100%;height:100%}
+.chart-wrap{position:relative;flex:1 1 auto;min-height:170px;padding:2px 0 0;touch-action:none}
+#chart{width:100%;height:100%;touch-action:none}
 /* 图表左上角的小工具条：均线 / 成交量均线显隐 */
 .chart-tools{position:absolute;left:5px;top:1px;display:flex;gap:6px;z-index:4}
 .ctool{
@@ -106,19 +106,19 @@ input{font-family:inherit}
 
 /* ---------- 账户 ---------- */
 .acct{
-  flex:0 0 auto;margin:0 12px;padding:11px 14px 12px;
+  flex:0 0 auto;margin:0 12px;padding:9px 13px 10px;
   border-radius:var(--radius);border:1px solid var(--border);
   background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.028));
 }
 .acct-top{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
 .acct-label{font-size:11px;color:var(--muted)}
-.acct-value{font-size:24px;font-weight:800;letter-spacing:-.4px;line-height:1.15}
+.acct-value{font-size:22px;font-weight:800;letter-spacing:-.4px;line-height:1.12}
 .acct-value.up{color:var(--up)}
 .acct-value.down{color:var(--down)}
-.acct-pnl{font-size:12px;font-weight:700;padding-bottom:3px}
+.acct-pnl{font-size:12px;font-weight:700;padding-bottom:2px}
 .acct-grid{
-  display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px 10px;
-  margin-top:9px;padding-top:9px;border-top:1px solid var(--border);
+  display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px 10px;
+  margin-top:7px;padding-top:7px;border-top:1px solid var(--border);
 }
 .acct-grid div{display:flex;flex-direction:column;gap:2px;min-width:0}
 .acct-grid span{font-size:10px;color:var(--faint);white-space:nowrap}
@@ -129,10 +129,10 @@ input{font-family:inherit}
 
 /* ---------- 交易 ---------- */
 .trade{
-  flex:0 0 auto;margin:10px 12px 0;padding:11px 14px 12px;
+  flex:0 0 auto;margin:8px 12px 0;padding:10px 13px 10px;
   border-radius:var(--radius);border:1px solid var(--border);
   background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.03));
-  display:flex;flex-direction:column;gap:9px;
+  display:flex;flex-direction:column;gap:8px;
 }
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .tab{
