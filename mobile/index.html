@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#0a0e16">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="K线训练">
+<meta name="application-name" content="K线训练">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>K线训练</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="row ident-row">
+    <div class="ident">
+      <span class="sname" id="stockName">K线训练</span>
+      <span class="scode" id="stockCode">准备中</span>
+    </div>
+    <div class="seg" id="periodSeg">
+      <button type="button" data-p="day" class="on">日K</button>
+      <button type="button" data-p="week">周K</button>
+      <button type="button" data-p="month">月K</button>
+    </div>
+    <button type="button" class="icon-btn" id="menuBtn" aria-label="记录与设置">⋯</button>
+  </div>
+  <div class="row quote-row">
+    <span class="price" id="lastPrice">--</span>
+    <span class="chg" id="dayChange">--</span>
+    <span class="date" id="currentDate">--</span>
+  </div>
+</header>
+
+<section class="chart-wrap">
+  <div id="chart"></div>
+  <div class="chart-loading" id="loading">
+    <div class="spinner"></div>
+    <div class="loading-text" id="loadingText">正在随机挑选股票与历史区间…</div>
+    <button type="button" class="retry" id="retryBtn" hidden>重试</button>
+  </div>
+</section>
+
+<section class="acct">
+  <div class="acct-top">
+    <div>
+      <div class="acct-label">总资产</div>
+      <div class="acct-value" id="totalAsset">100,000.00</div>
+    </div>
+    <div class="acct-pnl flat" id="totalPnl">0.00（0.00%）</div>
+  </div>
+  <div class="acct-grid">
+    <div><span>可用资金</span><b id="cashVal">--</b></div>
+    <div><span>持仓市值</span><b id="mvVal">--</b></div>
+    <div><span>持仓 / 可卖</span><b id="sharesVal">0 股</b></div>
+    <div><span>持仓成本</span><b id="costVal">--</b></div>
+    <div><span>浮动盈亏</span><b id="floatPnl" class="flat">--</b></div>
+    <div><span>累计费用</span><b id="feesVal">0.00</b></div>
+  </div>
+</section>
+
+<section class="trade" id="tradeCard">
+  <div class="tabs">
+    <button type="button" class="tab buy on" data-side="buy">买 入</button>
+    <button type="button" class="tab sell" data-side="sell">卖 出</button>
+  </div>
+
+  <div class="chips" id="pctChips">
+    <button type="button" data-pct="0.25">1/4</button>
+    <button type="button" data-pct="0.5" class="on">半仓</button>
+    <button type="button" data-pct="0.75">3/4</button>
+    <button type="button" data-pct="1">全仓</button>
+  </div>
+
+  <div class="slider-row">
+    <input type="range" id="pctSlider" min="10" max="100" step="5" value="50">
+    <span class="pct-label" id="pctLabel">50%</span>
+  </div>
+
+  <div class="est">
+    <div><span id="estQtyLabel">预计买入</span><b id="estQty">0 手</b></div>
+    <div><span>金额</span><b id="estAmount">--</b></div>
+    <div><span id="estFeeLabel">佣金</span><b id="estFee">--</b></div>
+  </div>
+
+  <div class="hint" id="tradeHint"></div>
+  <button type="button" class="submit buy" id="confirmTradeBtn" disabled>买 入</button>
+</section>
+
+<footer class="bottom">
+  <div class="prog">
+    <div class="prog-txt">第 <b id="dayNow">1</b> / 20 个交易日</div>
+    <div class="prog-bar"><i id="progressFill"></i></div>
+  </div>
+  <button type="button" class="next" id="nextBtn">下一日 →</button>
+</footer>
+
+<!-- 记录 / 设置抽屉 -->
+<div class="sheet-mask" id="sheetMask" hidden></div>
+<section class="sheet" id="sheet" hidden>
+  <div class="sheet-head">
+    <b>交易记录</b>
+    <span class="sheet-count" id="tradesCount"></span>
+    <button type="button" class="icon-btn" id="sheetClose" aria-label="关闭">✕</button>
+  </div>
+  <div class="trades-wrap">
+    <table class="trades">
+      <thead>
+        <tr>
+          <th>#</th><th>日</th><th>股票</th><th>方向</th><th>价格</th><th>手</th><th>金额</th><th>费用</th><th>盈亏</th>
+        </tr>
+      </thead>
+      <tbody id="tradesBody">
+        <tr class="empty"><td colspan="9">暂无交易</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="sheet-actions">
+    <button type="button" class="ghost" id="switchBtn">换股</button>
+    <button type="button" class="ghost" id="rulesBtn">规则</button>
+    <button type="button" class="ghost" id="restartBtn">重开一局</button>
+    <button type="button" class="ghost" id="checkUpdateBtn">检查更新</button>
+  </div>
+  <div class="ver" id="verLine"></div>
+</section>
+
+<!-- 结算 -->
+<div class="modal-mask" id="resultModal" hidden>
+  <div class="modal">
+    <div class="modal-flag">训练结束</div>
+    <h2>20 个交易日已完成</h2>
+    <div class="result-return" id="resultReturn">+0.00%</div>
+    <div class="result-amount" id="resultAmount">总盈亏 +0.00 元</div>
+    <div class="result-grid">
+      <div><span>期末总资产</span><b id="rAsset">--</b></div>
+      <div><span>当期标的涨跌</span><b id="rBench">--</b></div>
+      <div><span>交易次数</span><b id="rTrades">--</b></div>
+      <div><span>卖出胜率</span><b id="rWinRate">--</b></div>
+      <div><span>已实现盈亏</span><b id="rRealized">--</b></div>
+      <div><span>期末持仓</span><b id="rPosition">--</b></div>
+    </div>
+    <div class="modal-tip" id="resultTip"></div>
+    <div class="modal-actions">
+      <button type="button" class="ghost" id="viewTradesBtn">查看记录</button>
+      <button type="button" class="primary" id="againBtn">再来一局</button>
+    </div>
+  </div>
+</div>
+
+<!-- 规则 -->
+<div class="modal-mask" id="rulesModal" hidden>
+  <div class="modal">
+    <h2>训练规则</h2>
+    <ul class="rules">
+      <li>随机一只 A 股 + 一段历史区间，K 线为腾讯行情真实前复权数据。</li>
+      <li>初始资金 <b>100,000 元</b>，最多 <b>20 个交易日</b>，到期按最后收盘价结算。</li>
+      <li>买卖都按最新一根 K 线收盘价成交；日/周/月 K 可切换，默认日 K。</li>
+      <li>买入按<b>总资产</b>百分比，卖出按<b>当前持仓</b>百分比；1 手 = 100 股，向下取整到整手。</li>
+      <li>强制执行 <b>T+1</b>：当日买入，次一交易日才能卖出。</li>
+      <li>同一时间只持一只股票；<b>清仓后</b>才能换股；换股保留资金、盈亏、进度与记录，满 20 日才结算。</li>
+      <li>费用：佣金 <b>万1</b>（双边，免5）；印花税 <b>万0.5</b>（仅卖出）。</li>
+    </ul>
+    <div class="modal-actions">
+      <button type="button" class="primary" id="rulesOk">明白了</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script src="lib/echarts.min.js"></script>
+<script src="lib/stocks.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

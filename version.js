@@ -1,0 +1,1 @@
+window.__KT_REMOTE_VER = {"versionName":"1.0.3","versionCode":3,"apkUrl":"https://cdn.jsdelivr.net/gh/qcscofield/trade-train-releases@main/ketrain.apk","force":false,"notes":"K线训练 安卓版 1.0.3"};
