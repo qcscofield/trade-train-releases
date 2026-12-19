@@ -127,13 +127,13 @@ input{font-family:inherit}
 .down{color:var(--down)}
 .flat{color:var(--muted)}
 
-/* ---------- 交易 ---------- */
+/* ---------- 交易（已收进底部下单弹层，不再常驻） ---------- */
 .trade{
-  flex:0 0 auto;margin:8px 12px 0;padding:10px 13px 10px;
-  border-radius:var(--radius);border:1px solid var(--border);
-  background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.03));
-  display:flex;flex-direction:column;gap:8px;
+  flex:0 0 auto;padding:0;margin:0;border:0;background:none;
+  display:flex;flex-direction:column;gap:9px;
 }
+.sheet.order{z-index:46}
+.order-sub{font-size:11px;color:var(--faint)}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .tab{
   height:34px;border-radius:9px;font-size:13.5px;font-weight:800;letter-spacing:2px;
@@ -185,30 +185,32 @@ input{font-family:inherit}
 
 /* ---------- 底部 ---------- */
 .bottom{
-  flex:0 0 auto;display:flex;align-items:center;gap:12px;
-  padding:9px 14px calc(9px + var(--safe-b));
+  flex:0 0 auto;
+  padding:8px 12px calc(8px + var(--safe-b));
   border-top:1px solid var(--border);
   background:rgba(10,14,22,.82);
   backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
 }
-.prog{flex:1;min-width:0}
+.prog{margin-bottom:7px}
 .prog-txt{font-size:11px;color:var(--muted);white-space:nowrap}
 .prog-txt b{color:var(--text);font-size:13px}
-.prog-bar{margin-top:5px;height:3px;border-radius:2px;background:rgba(255,255,255,.1);overflow:hidden}
+.prog-bar{margin-top:4px;height:3px;border-radius:2px;background:rgba(255,255,255,.1);overflow:hidden}
 .prog-bar i{display:block;height:100%;width:5%;border-radius:2px;background:linear-gradient(90deg,var(--blue),#7fb2ff);transition:width .2s}
-.next{
-  flex:0 0 auto;height:40px;padding:0 18px;border-radius:10px;
-  font-size:13.5px;font-weight:800;white-space:nowrap;
-  background:rgba(76,141,255,.16);color:#cfe0ff;border:1px solid rgba(76,141,255,.36);
+/* 四个主操作并排：买入 / 卖出 / 换股 / 下一日 */
+.ops{display:grid;grid-template-columns:1fr 1fr .85fr 1.15fr;gap:7px}
+.op{
+  height:44px;border-radius:11px;font-size:14px;font-weight:800;letter-spacing:1px;
+  color:var(--muted);border:1px solid var(--border);background:rgba(255,255,255,.05);
+  white-space:nowrap;
 }
-.next.final{background:linear-gradient(180deg,#e8b339,#c8901c);color:#241a04;border-color:rgba(232,179,57,.5)}
+.op.buy{background:linear-gradient(180deg,#e7333f,#c8232f);color:#fff;border-color:rgba(242,54,69,.5);box-shadow:0 6px 16px rgba(200,35,47,.24)}
+.op.sell{background:linear-gradient(180deg,#22b57c,#158a5c);color:#fff;border-color:rgba(46,189,133,.45);box-shadow:0 6px 16px rgba(21,138,92,.24)}
+.op.next{background:rgba(76,141,255,.18);color:#cfe0ff;border-color:rgba(76,141,255,.38);font-size:13.5px}
+.op.next.final{background:linear-gradient(180deg,#e8b339,#c8901c);color:#241a04;border-color:rgba(232,179,57,.5)}
+.op:disabled{background:rgba(255,255,255,.05);color:var(--faint);border-color:var(--border);box-shadow:none}
+.op.locked{opacity:.4}
 .next:disabled{background:rgba(255,255,255,.05);color:var(--faint);border-color:var(--border)}
 /* 换股直接摆在底栏，不塞进 ⋯ 抽屉 */
-.sw{
-  flex:0 0 auto;height:40px;padding:0 13px;border-radius:10px;
-  font-size:12.5px;font-weight:700;white-space:nowrap;
-  color:var(--muted);border:1px solid var(--border);background:rgba(255,255,255,.05);
-}
 .sw.locked{opacity:.4}
 
 /* ---------- 抽屉 ---------- */

@@ -89,42 +89,50 @@
   </div>
 </section>
 
-<section class="trade" id="tradeCard">
-  <div class="tabs">
-    <button type="button" class="tab buy on" data-side="buy">买 入</button>
-    <button type="button" class="tab sell" data-side="sell">卖 出</button>
-  </div>
-
-  <div class="chips" id="pctChips">
-    <button type="button" data-pct="0.25">1/4</button>
-    <button type="button" data-pct="0.5" class="on">半仓</button>
-    <button type="button" data-pct="0.75">3/4</button>
-    <button type="button" data-pct="1">全仓</button>
-  </div>
-
-  <div class="slider-row">
-    <div class="slider-wrap"><input type="range" id="pctSlider" min="10" max="100" step="5" value="50"></div>
-    <span class="pct-label" id="pctLabel">50%</span>
-  </div>
-
-  <div class="est">
-    <div><span id="estQtyLabel">预计买入</span><b id="estQty">0 手</b></div>
-    <div><span>金额</span><b id="estAmount">--</b></div>
-    <div><span id="estFeeLabel">佣金</span><b id="estFee">--</b></div>
-  </div>
-
-  <div class="hint" id="tradeHint"></div>
-  <button type="button" class="submit buy" id="confirmTradeBtn" disabled>买 入</button>
-</section>
-
 <footer class="bottom">
   <div class="prog">
     <div class="prog-txt">第 <b id="dayNow">1</b> / 20 个交易日</div>
     <div class="prog-bar"><i id="progressFill"></i></div>
   </div>
-  <button type="button" class="sw" id="switchBtn">换股</button>
-  <button type="button" class="next" id="nextBtn">下一日 →</button>
+  <div class="ops">
+    <button type="button" class="op buy" id="openBuyBtn">买入</button>
+    <button type="button" class="op sell" id="openSellBtn">卖出</button>
+    <button type="button" class="op sw" id="switchBtn">换股</button>
+    <button type="button" class="op next" id="nextBtn">下一日</button>
+  </div>
 </footer>
+
+<!-- 下单弹层：点底部「买入 / 卖出」才弹出，选仓位后成交 -->
+<div class="sheet-mask" id="orderMask" hidden></div>
+<section class="sheet order" id="orderSheet" hidden aria-label="下单">
+  <div class="sheet-head">
+    <b id="orderTitle">买入</b>
+    <span class="order-sub" id="orderSub"></span>
+    <button type="button" class="icon-btn" id="orderClose" aria-label="关闭">✕</button>
+  </div>
+  <section class="trade" id="tradeCard">
+    <div class="chips" id="pctChips">
+      <button type="button" data-pct="0.25">1/4</button>
+      <button type="button" data-pct="0.5" class="on">半仓</button>
+      <button type="button" data-pct="0.75">3/4</button>
+      <button type="button" data-pct="1">全仓</button>
+    </div>
+
+    <div class="slider-row">
+      <div class="slider-wrap"><input type="range" id="pctSlider" min="10" max="100" step="5" value="50"></div>
+      <span class="pct-label" id="pctLabel">50%</span>
+    </div>
+
+    <div class="est">
+      <div><span id="estQtyLabel">预计买入</span><b id="estQty">0 手</b></div>
+      <div><span>金额</span><b id="estAmount">--</b></div>
+      <div><span id="estFeeLabel">佣金</span><b id="estFee">--</b></div>
+    </div>
+
+    <div class="hint" id="tradeHint"></div>
+    <button type="button" class="submit buy" id="confirmTradeBtn" disabled>买 入</button>
+  </section>
+</section>
 
 <!-- 记录 / 设置抽屉 -->
 <div class="sheet-mask" id="sheetMask" hidden></div>

@@ -5,7 +5,7 @@
  * ============================================================ */
 'use strict';
 
-const APP_VERSION = '1.2.2';
+const APP_VERSION = '1.2.3';
 const INIT_CASH = 100000;
 const CONTEXT_BARS = 34;       // 开局展示的历史K线根数（手机屏窄，根数少一点，K线才够粗）
 const TRADE_DAYS = 20;
@@ -297,9 +297,9 @@ function renderChart() {
 
   // 涨跌停自动变色：涨停黄、跌停蓝（只对日K判断，周/月是聚合数据没有涨跌停概念）
   const lim = state.period === 'day' ? limitPct() : 0;
-  // 空心K：填充透明、只留描边，涨跌停改描边颜色
-  const LIMIT_UP = { color: 'transparent', color0: 'transparent', borderColor: '#f2c14e', borderColor0: '#f2c14e' };
-  const LIMIT_DOWN = { color: 'transparent', color0: 'transparent', borderColor: '#3b82f6', borderColor0: '#3b82f6' };
+  // 空心/实心：阳线空心红框、阴线实心绿块；涨跌停改色 —— 涨停空心黄框，跌停实心蓝
+  const LIMIT_UP = { color: 'transparent', color0: '#f2c14e', borderColor: '#f2c14e', borderColor0: '#f2c14e' };
+  const LIMIT_DOWN = { color: '#3b82f6', color0: '#3b82f6', borderColor: '#3b82f6', borderColor0: '#3b82f6' };
   const candle = rows.map((r, i) => {
     const st = limitState(rows, i, lim);
     const val = [r.o, r.c, r.l, r.h];
@@ -380,8 +380,9 @@ function renderChart() {
     },
     axisPointer: { link: [{ xAxisIndex: 'all' }] },
     grid: [
-      { left: 18, right: 32, top: 24, height: '57%' },
-      { left: 18, right: 32, top: '70%', height: '11%' }
+      // 价格区用 top/bottom 撑满（不写死百分比高度，图表越高 K 线越长）
+      { left: 18, right: 32, top: 26, bottom: '27%' },
+      { left: 18, right: 32, top: '75%', bottom: '12%' }
     ],
     xAxis: [
       {
@@ -415,10 +416,10 @@ function renderChart() {
     series: [
       {
         name: 'K线', type: 'candlestick', data: candle,
-        barWidth: '78%', barMaxWidth: 20,
+        barWidth: '62%', barMaxWidth: 14,
         itemStyle: {
-          // 空心K（同花顺风格）：实体填充透明，红涨绿跌都只描边
-          color: 'transparent', color0: 'transparent',
+          // 阳线空心（填充透明、只描红边），阴线实心（绿底 + 绿边），同花顺习惯
+          color: 'transparent', color0: '#2ebd85',
           borderColor: '#f23645', borderColor0: '#2ebd85',
           // borderWidth 同时决定上下影线的粗细，不能设 0，否则影线整条消失
           borderWidth: 1.2
@@ -508,7 +509,7 @@ function renderProgress() {
 
   const next = $('nextBtn');
   if (state.finished) {
-    next.textContent = '本局已结算';
+    next.textContent = '已结算';
     next.disabled = true;
     next.classList.remove('final');
   } else if (state.day >= TRADE_DAYS) {
@@ -516,10 +517,14 @@ function renderProgress() {
     next.disabled = false;
     next.classList.add('final');
   } else {
-    next.textContent = `下一日（${state.day + 1}/20）→`;
+    next.textContent = '下一日';
     next.disabled = false;
     next.classList.remove('final');
   }
+
+  // 结算后不再允许下单
+  $('openBuyBtn').disabled = state.finished;
+  $('openSellBtn').disabled = state.finished;
 
   const sw = $('switchBtn');
   let lock = '';
@@ -574,7 +579,17 @@ function renderControls() {
   const card = $('tradeCard');
   card.dataset.side = state.side;
 
-  document.querySelectorAll('.tabs .tab').forEach(b => b.classList.toggle('on', b.dataset.side === state.side));
+  // 弹层标题跟着买卖方向走，副标题带标的与最新价
+  const title = $('orderTitle');
+  if (title) {
+    title.textContent = state.side === 'buy' ? '买入' : '卖出';
+    title.style.color = state.side === 'buy' ? '#ff9aa5' : '#8ce8c4';
+  }
+  const sub = $('orderSub');
+  if (sub) {
+    const p = lastBar();
+    sub.textContent = `${state.name} ${p ? p.c.toFixed(2) : ''}`;
+  }
 
   const pct = state.side === 'buy' ? state.buyPct : state.sellPct;
   const slider = $('pctSlider');
@@ -657,6 +672,7 @@ async function newSession() {
   const seq = ++sessionSeq;
   resetReady();
   hideModal('resultModal');
+  closeOrder();
   setLoading(true, '正在随机挑选股票与历史区间…');
 
   try {
@@ -684,6 +700,7 @@ async function switchStock() {
   const seq = ++sessionSeq;
   resetReady();
   closeSheet();
+  closeOrder();
   setLoading(true, '正在换股…');
   try {
     const data = await pickStock();
@@ -762,6 +779,7 @@ function executeTrade() {
     });
     toast(`卖出 ${state.name} ${qty / LOT} 手，${pnl >= 0 ? '盈利' : '亏损'} ${fmt(Math.abs(pnl))} 元`, pnl >= 0 ? 'ok' : 'err');
   }
+  closeOrder();
   renderAll();
 }
 
@@ -826,6 +844,18 @@ function openSheet() {
 function closeSheet() {
   $('sheetMask').hidden = true;
   $('sheet').hidden = true;
+}
+/* 下单弹层：点底部买入/卖出才弹，选仓位后成交 */
+function openOrder(side) {
+  if (!state || state.finished) return;
+  state.side = side === 'sell' ? 'sell' : 'buy';
+  renderControls();
+  $('orderMask').hidden = false;
+  $('orderSheet').hidden = false;
+}
+function closeOrder() {
+  $('orderMask').hidden = true;
+  $('orderSheet').hidden = true;
 }
 function setLoading(on, text, showRetry) {
   $('loading').hidden = !on;
@@ -990,6 +1020,11 @@ function bindEvents() {
       renderControls();
     });
   });
+
+  $('openBuyBtn').addEventListener('click', () => openOrder('buy'));
+  $('openSellBtn').addEventListener('click', () => openOrder('sell'));
+  $('orderClose').addEventListener('click', closeOrder);
+  $('orderMask').addEventListener('click', closeOrder);
 
   $('pctChips').addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-pct]');
