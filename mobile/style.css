@@ -78,6 +78,14 @@ input{font-family:inherit}
 /* ---------- K线 ---------- */
 .chart-wrap{position:relative;flex:1 1 auto;min-height:170px;padding:2px 0 0}
 #chart{width:100%;height:100%}
+/* 图表左上角的小工具条：均线 / 成交量均线显隐 */
+.chart-tools{position:absolute;left:4px;top:0;display:flex;gap:5px;z-index:4}
+.ctool{
+  height:21px;padding:0 8px;border-radius:7px;font:inherit;font-size:10.5px;font-weight:700;
+  color:var(--faint);border:1px solid rgba(255,255,255,.09);
+  background:rgba(12,17,26,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+}
+.ctool.on{color:#a8c6ff;border-color:rgba(76,141,255,.5);background:rgba(76,141,255,.18)}
 .chart-loading{
   position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
   gap:12px;background:rgba(10,14,22,.9);backdrop-filter:blur(3px);z-index:5;
@@ -141,13 +149,19 @@ input{font-family:inherit}
 .chips button.on{color:#fff;background:rgba(76,141,255,.2);border-color:rgba(76,141,255,.45)}
 
 .slider-row{display:flex;align-items:center;gap:10px}
-#pctSlider{
-  -webkit-appearance:none;appearance:none;flex:1;height:4px;border-radius:3px;
+/* 轨道只铺在滑块圆心能走到的区间（左右各让出半个滑块），避免"滑轨比行程长" */
+.slider-wrap{position:relative;flex:1;min-width:0;display:flex;align-items:center}
+.slider-wrap::before{
+  content:"";position:absolute;left:9px;right:9px;top:50%;height:4px;margin-top:-2px;border-radius:3px;
   background:linear-gradient(90deg,var(--blue) 0%,var(--blue) var(--fill,50%),rgba(255,255,255,.12) var(--fill,50%),rgba(255,255,255,.12) 100%);
-  outline:none;
 }
+#pctSlider{
+  -webkit-appearance:none;appearance:none;position:relative;
+  width:100%;height:20px;margin:0;padding:0;background:transparent;outline:none;
+}
+#pctSlider::-webkit-slider-runnable-track{height:20px;background:transparent}
 #pctSlider::-webkit-slider-thumb{
-  -webkit-appearance:none;width:18px;height:18px;border-radius:50%;
+  -webkit-appearance:none;width:18px;height:18px;margin-top:1px;border-radius:50%;
   background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.45);cursor:pointer;
 }
 .pct-label{font-size:12.5px;font-weight:700;color:#bcd4ff;min-width:38px;text-align:right}

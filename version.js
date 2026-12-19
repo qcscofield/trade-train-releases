@@ -1,1 +1,1 @@
-window.__KT_REMOTE_VER = {"versionCode":4,"versionName":"1.0.4","apkUrl":"https://cdn.jsdelivr.net/gh/qcscofield/trade-train-releases@main/ketrain.apk","notes":"新增 3 天免费试用：到期后需输入授权码继续使用（离线校验，授权码与交易看板同一套，绑定本机指纹）。试用于首次启动起算，激活页可复制本机指纹。","force":false};
+window.__KT_REMOTE_VER = {"versionName":"1.0.5","force":false,"notes":"新增「均线」「量MA」显隐按钮（默认都不显示，记住上次选择）；手机版缩短展示周期让 K 线更宽；换股不再弹提示；修复资金比例滑杆轨道比行程长；去掉界面上的数据来源信息。","apkUrl":"https://cdn.jsdelivr.net/gh/qcscofield/trade-train-releases@main/ketrain.apk","versionCode":5};

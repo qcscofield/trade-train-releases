@@ -60,6 +60,10 @@
 
 <section class="chart-wrap">
   <div id="chart"></div>
+  <div class="chart-tools">
+    <button type="button" class="ctool" id="maBtn" aria-pressed="false">均线</button>
+    <button type="button" class="ctool" id="vmaBtn" aria-pressed="false">量MA</button>
+  </div>
   <div class="chart-loading" id="loading">
     <div class="spinner"></div>
     <div class="loading-text" id="loadingText">正在随机挑选股票与历史区间…</div>
@@ -99,7 +103,7 @@
   </div>
 
   <div class="slider-row">
-    <input type="range" id="pctSlider" min="10" max="100" step="5" value="50">
+    <div class="slider-wrap"><input type="range" id="pctSlider" min="10" max="100" step="5" value="50"></div>
     <span class="pct-label" id="pctLabel">50%</span>
   </div>
 
@@ -178,7 +182,7 @@
   <div class="modal">
     <h2>训练规则</h2>
     <ul class="rules">
-      <li>随机一只 A 股 + 一段历史区间，K 线为腾讯行情真实前复权数据。</li>
+      <li>随机一只 A 股 + 一段历史区间，K 线为真实历史前复权数据。</li>
       <li>初始资金 <b>100,000 元</b>，最多 <b>20 个交易日</b>，到期按最后收盘价结算。</li>
       <li>买卖都按最新一根 K 线收盘价成交；日/周/月 K 可切换，默认日 K。</li>
       <li>买入按<b>总资产</b>百分比，卖出按<b>当前持仓</b>百分比；1 手 = 100 股，向下取整到整手。</li>

@@ -5,9 +5,9 @@
  * ============================================================ */
 'use strict';
 
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
 const INIT_CASH = 100000;
-const CONTEXT_BARS = 120;
+const CONTEXT_BARS = 60;       // 开局展示的历史K线根数（手机屏窄，少画一些，K 线才够宽）
 const TRADE_DAYS = 20;
 const LOT = 100;
 const PRICE_DIGITS = 3;
@@ -16,6 +16,21 @@ const STAMP_RATE = 0.5 / 10000;   // 印花税 万0.5，仅卖出
 
 const VER_JS = 'https://cdn.jsdelivr.net/gh/qcscofield/trade-train-releases@main/version.js';
 const $ = (id) => document.getElementById(id);
+
+/* ---------------- 图表显隐（均线 / 成交量均线），记忆到 localStorage ----------------
+ * 默认两条都不显示；用户点过之后按上次的选择恢复。三端各用自己域名下的 localStorage。 */
+const LS_MA = 'kt_show_ma';
+const LS_VMA = 'kt_show_vma';
+function readFlag(k) { try { return localStorage.getItem(k) === '1'; } catch (e) { return false; } }
+function writeFlag(k, v) { try { localStorage.setItem(k, v ? '1' : '0'); } catch (e) { } }
+let showMA = readFlag(LS_MA);
+let showVMA = readFlag(LS_VMA);
+
+function syncChartTools() {
+  const a = $('maBtn'), b = $('vmaBtn');
+  if (a) { a.classList.toggle('on', showMA); a.setAttribute('aria-pressed', String(showMA)); }
+  if (b) { b.classList.toggle('on', showVMA); b.setAttribute('aria-pressed', String(showVMA)); }
+}
 
 /* ---------------- 工具 ---------------- */
 const fmt = (n, d = 2) => (isFinite(n) ? n : 0).toLocaleString('zh-CN', {
@@ -227,6 +242,16 @@ function calcMA(rows, n) {
   });
 }
 
+/** 成交量 n 日均量 */
+function calcMAV(rows, n) {
+  return rows.map((_, i) => {
+    if (i < n - 1) return null;
+    let s = 0;
+    for (let j = i - n + 1; j <= i; j++) s += rows[j].v;
+    return +(s / n).toFixed(0);
+  });
+}
+
 /* ---------------- 图表 ---------------- */
 function renderChart() {
   if (!chart || !state) return;
@@ -340,10 +365,11 @@ function renderChart() {
         },
         markLine
       },
-      { name: 'MA5', type: 'line', data: calcMA(rows, 5), smooth: true, showSymbol: false, lineStyle: { width: 1, color: '#f0c04a' }, z: 3 },
-      { name: 'MA10', type: 'line', data: calcMA(rows, 10), smooth: true, showSymbol: false, lineStyle: { width: 1, color: '#4c8dff' }, z: 3 },
-      { name: 'MA20', type: 'line', data: calcMA(rows, 20), smooth: true, showSymbol: false, lineStyle: { width: 1, color: '#b07cff' }, z: 3 },
+      { name: 'MA5', type: 'line', data: showMA ? calcMA(rows, 5) : [], smooth: true, showSymbol: false, lineStyle: { width: 1, color: '#f0c04a' }, z: 3 },
+      { name: 'MA10', type: 'line', data: showMA ? calcMA(rows, 10) : [], smooth: true, showSymbol: false, lineStyle: { width: 1, color: '#4c8dff' }, z: 3 },
+      { name: 'MA20', type: 'line', data: showMA ? calcMA(rows, 20) : [], smooth: true, showSymbol: false, lineStyle: { width: 1, color: '#b07cff' }, z: 3 },
       { name: '成交量', type: 'bar', xAxisIndex: 1, yAxisIndex: 1, data: vol, barWidth: '60%' },
+      { name: '量MA5', type: 'line', xAxisIndex: 1, yAxisIndex: 1, data: showVMA ? calcMAV(rows, 5) : [], smooth: true, showSymbol: false, lineStyle: { width: 1, color: '#e8b339' }, z: 3 },
       { name: '交易标记', type: 'scatter', data: markers, z: 5, tooltip: { show: false }, silent: true }
     ]
   }, true);
@@ -493,7 +519,9 @@ function renderControls() {
   const pct = state.side === 'buy' ? state.buyPct : state.sellPct;
   const slider = $('pctSlider');
   slider.value = Math.round(pct * 100);
-  slider.style.setProperty('--fill', (pct * 100) + '%');
+  // 滑杆 min=10，填充要按 (value-min)/(max-min) 换算，否则滑块和蓝色轨道对不上
+  const pos = (slider.value - slider.min) / (slider.max - slider.min) * 100;
+  (slider.closest('.slider-row') || slider).style.setProperty('--fill', pos + '%');
   $('pctLabel').textContent = Math.round(pct * 100) + '%';
 
   document.querySelectorAll('#pctChips button').forEach(btn => {
@@ -589,9 +617,9 @@ async function newSession() {
 
 async function switchStock() {
   if (!state) return;
-  if (state.shares > 0) { toast('持仓中不能换股，请先清仓', 'err'); return; }
-  if (state.finished) { toast('本局已结束', 'err'); return; }
-  if (state.day >= TRADE_DAYS) { toast('已是最后一日，请直接结算', 'err'); return; }
+  if (state.shares > 0) return;              // 持仓中不换股（按钮已置锁定态），按需求不弹任何提示
+  if (state.finished) return;
+  if (state.day >= TRADE_DAYS) return;
 
   const seq = ++sessionSeq;
   resetReady();
@@ -621,11 +649,10 @@ async function switchStock() {
     setLoading(false);
     renderAll();
     clearToasts();
-    toast(`已换股 ${data.name}（${prettyCode(data.code)}），资金 ${fmt(state.cash)} 元不变，剩 ${TRADE_DAYS - state.day + 1} 日`, 'info');
     readyResolve();
   } catch (e) {
     setLoading(false);
-    toast('换股失败：' + e.message, 'err');
+    renderAll();
     readyResolve();
   }
 }
@@ -832,9 +859,9 @@ function renderVerLine() {
   if (n) {
     let v = n.versionName, c = '';
     try { c = ' · build ' + n.versionCode; } catch (e) { }
-    $('verLine').textContent = `安卓版 v${v}${c}　数据来源：腾讯行情`;
+    $('verLine').textContent = `安卓版 v${v}${c}`;
   } else {
-    $('verLine').textContent = `网页版 v${APP_VERSION}${badge}　数据来源：腾讯行情`;
+    $('verLine').textContent = `网页版 v${APP_VERSION}${badge}`;
   }
 }
 async function checkUpdate(manual) {
@@ -928,8 +955,7 @@ function bindEvents() {
   $('sheetMask').addEventListener('click', closeSheet);
 
   $('switchBtn').addEventListener('click', () => {
-    const lock = $('switchBtn').dataset.lock;
-    if (lock) { toast(lock, 'err'); return; }
+    if ($('switchBtn').dataset.lock) return;   // 按钮已置灰，静默不提示
     switchStock();
   });
   $('rulesBtn').addEventListener('click', () => { closeSheet(); showModal('rulesModal'); });
@@ -949,6 +975,21 @@ function bindEvents() {
   $('gateBtn').addEventListener('click', submitLicense);
   $('gateCopy').addEventListener('click', copyFp);
   $('gateInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') submitLicense(); });
+
+  // 图表显隐：均线 / 成交量均线，状态写入 localStorage，下次启动沿用
+  $('maBtn').addEventListener('click', () => {
+    showMA = !showMA;
+    writeFlag(LS_MA, showMA);
+    syncChartTools();
+    renderChart();
+  });
+  $('vmaBtn').addEventListener('click', () => {
+    showVMA = !showVMA;
+    writeFlag(LS_VMA, showVMA);
+    syncChartTools();
+    renderChart();
+  });
+  syncChartTools();
 
   window.addEventListener('resize', () => { if (chart) chart.resize(); });
   window.addEventListener('orientationchange', () => setTimeout(() => chart && chart.resize(), 260));
